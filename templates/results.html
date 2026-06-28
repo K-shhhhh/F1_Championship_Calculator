@@ -1,0 +1,183 @@
+{% extends "layout.html" %}
+
+{% block title %}Results{% endblock %}
+
+{% block head %}
+<style>
+    .context-box {
+        display: flex;
+        justify-content: space-around;
+        background-color: #252525;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #444;
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    .context-box h3 { margin: 0 0 5px; font-size: 0.9em; color: #aaa; text-transform: uppercase; }
+    .context-box p { margin: 0; font-size: 1.8em; font-weight: 700; color: #fff; }
+    
+    .analysis-card {
+        background-color: #1e1e24;
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 20px;
+        border-left: 5px solid #e10600;
+    }
+
+    /* leaderboard */
+    .leaderboard-card {
+        background-color: #1e1e24;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #333;
+    }
+    .lb-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        border-bottom: 1px solid #333;
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-pos { font-weight: bold; width: 30px; color: #888; }
+    .lb-name { flex-grow: 1; font-weight: 600; }
+    .lb-pts { font-family: monospace; font-size: 1.1em; color: #e10600; }
+    
+    /* Highlight the user */
+    .user-row {
+        background-color: rgba(225, 6, 0, 0.1);
+        border-left: 3px solid #e10600;
+        color: #fff;
+    }
+
+    /* music button */
+    #music-control {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background-color: #e10600;
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 15px 20px;
+        font-weight: bold;
+        box-shadow: 0 4px 15px rgba(225, 6, 0, 0.4);
+        cursor: pointer;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: transform 0.2s, background-color 0.2s;
+    }
+    #music-control:hover {
+        transform: scale(1.05);
+        background-color: #ff0700;
+    }
+    .playing { animation: pulse-red 2s infinite; }
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(225, 6, 0, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(225, 6, 0, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(225, 6, 0, 0); }
+    }
+</style>
+{% endblock %}
+
+{% block main %}
+    <a href="/" style="display: inline-block; margin-bottom: 20px;">&larr; Start Over</a>
+
+    {% if error %}
+        <div class="error"><h2>Error</h2><p>{{ error }}</p></div>
+    {% else %}
+        
+        <audio id="f1-theme" loop>
+            <source src="{{ url_for('static', filename='theme.mp3') }}" type="audio/mpeg">
+        </audio>
+
+        <button id="music-control" onclick="toggleMusic()">
+            <span>🔊 Play Theme</span>
+        </button>
+
+        <h1 style="text-align: left; margin-bottom: 5px;">{{ subject }}</h1>
+        <p style="color: #888; margin-top: 0; margin-bottom: 25px;">
+            Season {{ year }} | Round {{ round_num }} | Mode: {{ mode|title }}
+        </p>
+
+        <div class="context-box">
+            <div>
+                <h3>Races Left</h3>
+                <p>{{ races_left }}</p>
+            </div>
+            <div>
+                <h3>Sprints Left</h3>
+                <p>{{ sprint_count }}</p>
+            </div>
+            <div>
+                <h3>Max Points Available</h3>
+                <p>{{ max_points }}</p>
+            </div>
+        </div>
+
+        <div class="leaderboard-card">
+            <h3 style="margin-top: 0; color: #aaa; text-transform: uppercase; font-size: 0.9em;">Current Standings (Round {{ round_num }})</h3>
+            
+            {% for row in leaderboard %}
+                {% if row.rank <= 5 or row.is_user %}
+                    <div class="lb-row {% if row.is_user %}user-row{% endif %}">
+                        <span class="lb-pos">{{ row.rank }}</span>
+                        <span class="lb-name">{{ row.name }}</span>
+                        <span class="lb-pts">{{ row.points }} PTS</span>
+                    </div>
+                {% endif %}
+            {% endfor %}
+            
+            {% if leaderboard|length > 5 %}
+                <div style="text-align: center; color: #555; font-size: 0.8em; margin-top: 5px;">...</div>
+            {% endif %}
+        </div>
+
+        <h2 style="color: #fff; margin-top: 30px;">Perfect Run Simulation</h2>
+        <p style="color: #aaa; margin-bottom: 10px;">Scenario: {{ subject }} wins every remaining event.</p>
+        
+        <div style="overflow-x: auto;">
+            {{ table | safe }}
+        </div>
+
+        <div class="analysis-card">
+            <h2 style="margin-top: 0; border: none; color: #fff;">Strategy Analysis</h2>
+            {% for line in analysis %}
+                <p style="font-size: 1.1em; margin: 8px 0;">{{ line }}</p>
+            {% endfor %}
+        </div>
+        
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not error %}
+<script>
+    // script to store and play music
+    const audio = document.getElementById('f1-theme');
+    const btn = document.getElementById('music-control');
+    let isPlaying = false;
+    audio.volume = 0.5;
+
+    function toggleMusic() {
+        if (isPlaying) {
+            audio.pause();
+            btn.innerHTML = '<span>🔇 Play Theme</span>';
+            btn.classList.remove('playing');
+        } else {
+            audio.play().then(() => {
+                btn.innerHTML = '<span>🔊 Pause Theme</span>';
+                btn.classList.add('playing');
+            }).catch(e => {
+                console.log("Audio blocked:", e);
+                alert("Interact with the page first!");
+            });
+        }
+        isPlaying = !isPlaying;
+    }
+</script>
+{% endif %}
+{% endblock %}

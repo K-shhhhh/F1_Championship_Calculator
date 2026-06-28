@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}F1 Calculator{% endblock %}</title>
+    <style>
+        /* global theme*/
+        body { 
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; 
+            /* camofaluage color */
+            background-color: #15151e; 
+            color: #ffffff; 
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        /* centre card */
+        main {
+            /* Match the body background */
+            background-color: #15151e; 
+            border: 1px solid #333;
+            max-width: 900px;
+            margin: 40px auto; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h1 { color: #e10600; margin-bottom: 20px; text-align: center; font-weight: 800; letter-spacing: -0.5px; }
+        a { color: #5dade2; text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; color: #fff; }
+
+        /* table style */
+        table { 
+            width: 100%; border-collapse: collapse; margin-bottom: 20px; 
+            background: #1e1e26; 
+            border-radius: 8px; overflow: hidden;
+        }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #e10600; color: white; font-weight: bold; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #252530; }
+
+        .error { color: #ff6b6b; background: #3d0000; padding: 20px; border-radius: 8px; border: 1px solid #e10600; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <main>
+        <img src="{{ url_for('static', filename='logo.avif') }}" alt="F1" style="width: 200px; display: block; margin: 0 auto 30px;">
+        {% block main %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,151 @@
+{% extends "layout.html" %}
+
+{% block title %}F1 Calculator{% endblock %}
+
+{% block head %}
+<style>
+    main { max-width: 600px; }
+    form { display: grid; gap: 20px; }
+    
+    .radio-group {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        background: #1e1e26; /* Subtle card background for radios */
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #333;
+    }
+    
+    label { font-weight: bold; color: #ddd; }
+    
+    /* input and dropdown*/
+    input[type="text"], select { 
+        padding: 12px; 
+        width: 100%; 
+        box-sizing: border-box;
+        background-color: #2c2c2c; 
+        color: #ffffff; 
+        border: 1px solid #555; 
+        border-radius: 4px;
+        font-size: 1.05em; /* Slightly larger text */
+    }
+    
+    ::placeholder { color: #888; }
+    
+    input[type="text"]:focus, select:focus {
+        outline: none;
+        border-color: #e10600;
+        background-color: #333;
+    }
+
+    button { 
+        background-color: #e10600; 
+        color: white; 
+        padding: 14px; 
+        border: none; 
+        border-radius: 4px; 
+        font-weight: 700; 
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    button:hover { background-color: #ff0700; }
+    button:disabled { background-color: #444; color: #888; cursor: not-allowed; }
+</style>
+{% endblock %}
+
+{% block main %}
+    <h1>Championship Calculator</h1>
+    
+    <form action="/calculate" method="POST">
+        
+        <div class="radio-group">
+            <label style="cursor: pointer;">
+                <input type="radio" name="calc_type" value="driver" checked onchange="resetForm()"> 
+                Drivers Championship
+            </label>
+            <label style="cursor: pointer;">
+                <input type="radio" name="calc_type" value="constructor" onchange="resetForm()"> 
+                Constructors Championship
+            </label>
+        </div>
+
+        <div>
+            <label for="year">Select Season Year:</label>
+            <input type="text" id="year" name="year" placeholder="e.g., 2024" required>
+        </div>
+
+        <div>
+            <label id="select-label" for="selection_name">Select Driver:</label>
+            <select id="selection_name" name="selection_name" disabled required>
+                <option value="">Enter year first</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="round_num">Select Round Number:</label>
+            <input type="text" id="round_num" name="round_num" placeholder="e.g., 17" disabled required>
+        </div>
+
+        <button type="submit" id="calculate-btn" disabled>Calculate Scenarios</button>
+    </form>
+{% endblock %} 
+
+{% block scripts %}
+<script>
+    const yearInput = document.getElementById('year');
+    const selectBox = document.getElementById('selection_name');
+    const roundInput = document.getElementById('round_num');
+    const btn = document.getElementById('calculate-btn');
+    const label = document.getElementById('select-label');
+
+    function resetForm() {
+        yearInput.value = '';
+        selectBox.innerHTML = '<option value="">Enter year first</option>';
+        selectBox.disabled = true;
+        roundInput.value = '';
+        roundInput.disabled = true;
+        btn.disabled = true;
+        
+        // Update label text
+        const type = document.querySelector('input[name="calc_type"]:checked').value;
+        label.innerText = type === 'driver' ? "Select Driver:" : "Select Team:";
+    }
+
+    yearInput.addEventListener('change', async () => {
+        const year = yearInput.value;
+        const type = document.querySelector('input[name="calc_type"]:checked').value;
+
+        if(!year) return;
+
+        selectBox.innerHTML = '<option>Loading...</option>';
+        
+        try {
+            const res = await fetch(`/api/options?year=${year}&type=${type}`);
+            const data = await res.json();
+
+            selectBox.innerHTML = '<option value="">Select option...</option>';
+            data.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item;
+                opt.textContent = item;
+                selectBox.appendChild(opt);
+            });
+            selectBox.disabled = false;
+        } catch (e) {
+            selectBox.innerHTML = '<option>Error loading</option>';
+        }
+    });
+
+    selectBox.addEventListener('change', () => {
+        if(selectBox.value) {
+            roundInput.disabled = false;
+        }
+    });
+
+    roundInput.addEventListener('input', () => {
+        if(roundInput.value) btn.disabled = false;
+    });
+</script>
+{% endblock %}
